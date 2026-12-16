@@ -14,10 +14,22 @@ from bandit.core import test_properties as test
 full_path_match = re.compile(r"^(?:[A-Za-z](?=\:)|[\\\/\.])")
 
 
+def _command_argument(context):
+    # The command may be passed as a keyword instead of positionally,
+    # e.g. subprocess.Popen(args="ls", shell=True) or os.popen(cmd="ls").
+    if context.node.args:
+        return context.node.args[0]
+    for keyword in context.node.keywords:
+        if keyword.arg in ("args", "cmd"):
+            return keyword.value
+    return None
+
+
 def _evaluate_shell_call(context):
-    no_formatting = isinstance(
-        context.node.args[0], ast.Constant
-    ) and isinstance(context.node.args[0].value, str)
+    command = _command_argument(context)
+    no_formatting = isinstance(command, ast.Constant) and isinstance(
+        command.value, str
+    )
 
     if no_formatting:
         return bandit.LOW
@@ -208,7 +220,7 @@ def subprocess_popen_with_shell_equals_true(context, config):
     """  # noqa: E501
     if config and context.call_function_name_qual in config["subprocess"]:
         if has_shell(context):
-            if len(context.call_args) > 0:
+            if _command_argument(context) is not None:
                 sev = _evaluate_shell_call(context)
                 if sev == bandit.LOW:
                     return bandit.Issue(
@@ -484,7 +496,7 @@ def start_process_with_a_shell(context, config):
 
     """  # noqa: E501
     if config and context.call_function_name_qual in config["shell"]:
-        if len(context.call_args) > 0:
+        if _command_argument(context) is not None:
             sev = _evaluate_shell_call(context)
             if sev == bandit.LOW:
                 return bandit.Issue(
@@ -681,13 +693,13 @@ def start_process_with_partial_path(context, config):
 
     """
 
-    if config and len(context.call_args):
+    if config and _command_argument(context) is not None:
         if (
             context.call_function_name_qual in config["subprocess"]
             or context.call_function_name_qual in config["shell"]
             or context.call_function_name_qual in config["no_shell"]
         ):
-            node = context.node.args[0]
+            node = _command_argument(context)
             # some calls take an arg list, check the first part
             if isinstance(node, ast.List) and node.elts:
                 node = node.elts[0]

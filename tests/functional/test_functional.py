@@ -467,6 +467,14 @@ class FunctionalTests(testtools.TestCase):
         }
         self.check_example("subprocess_shell.py", expect)
 
+    def test_shell_kwargs(self):
+        """Test for shell calls with the command passed as a keyword."""
+        expect = {
+            "SEVERITY": {"UNDEFINED": 0, "LOW": 7, "MEDIUM": 0, "HIGH": 1},
+            "CONFIDENCE": {"UNDEFINED": 0, "LOW": 0, "MEDIUM": 0, "HIGH": 8},
+        }
+        self.check_example("shell_kwargs.py", expect)
+
     def test_urlopen(self):
         """Test for dangerous URL opening."""
         expect = {
