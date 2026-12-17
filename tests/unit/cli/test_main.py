@@ -167,6 +167,16 @@ class BanditCLIMainTests(testtools.TestCase):
             ),
         )
 
+    def test_log_option_source_ini_bool_value(self):
+        # Regression test for #1501: an ini value for a boolean option is
+        # a string, and "false" must not be read as true.
+        option_name = "do not skip lines with # nosec"
+        for ini_val, expected in (("false", False), ("true", True)):
+            self.assertEqual(
+                expected,
+                bandit._log_option_source(False, False, ini_val, option_name),
+            )
+
     def test_log_option_source_no_values(self):
         # Test that None is returned when no command argument or ini value are
         # provided
