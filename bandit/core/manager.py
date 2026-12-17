@@ -496,4 +496,20 @@ def _parse_nosec_comment(comment):
             if test_id:
                 test_ids.add(test_id)
 
+        if not test_ids and _looks_like_test_ref(nosec_tests):
+            # an id or name was given but nothing resolved, so do not
+            # degrade to a blanket nosec (see #1488)
+            return None
+
     return test_ids
+
+
+def _looks_like_test_ref(nosec_tests):
+    # "# nosec TODO" and "#nosec (on the line)" are blanket nosecs with a
+    # note attached, so only tokens shaped like a test id (B999) or a
+    # test name (assert_used) count as an attempted list.
+    for test in NOSEC_COMMENT_TESTS.finditer(nosec_tests):
+        token = test.group(1)
+        if re.fullmatch(r"B\d+", token, re.IGNORECASE) or "_" in token:
+            return True
+    return False

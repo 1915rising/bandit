@@ -393,3 +393,15 @@ class ManagerTests(testtools.TestCase):
                 [issue_a, issue_b], [issue_a, issue_b, issue_c]
             ),
         )
+
+    def test_parse_nosec_comment_unresolved_id(self):
+        # Regression test for #1488: a nosec list where nothing resolves
+        # must not come back as the empty set, which means blanket nosec.
+        self.assertIsNone(manager._parse_nosec_comment("# nosec B999"))
+        self.assertIsNone(manager._parse_nosec_comment("# nosec assert_usd"))
+        self.assertEqual(
+            {"B101"}, manager._parse_nosec_comment("# nosec B101, B999")
+        )
+        self.assertEqual(set(), manager._parse_nosec_comment("# nosec"))
+        # a note after nosec is still a blanket nosec, not a failed list
+        self.assertEqual(set(), manager._parse_nosec_comment("# nosec TODO"))
