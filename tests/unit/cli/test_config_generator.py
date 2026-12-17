@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import importlib
 import logging
+import os
 from unittest import mock
 
 import testtools
@@ -74,6 +75,38 @@ class BanditConfigGeneratorTests(testtools.TestCase):
         self.assertEqual(
             yaml.safe_dump(config, default_flow_style=False), settings
         )
+
+    # #1490: failures to write the profile should exit 2, not 0
+    @mock.patch(
+        "sys.argv",
+        ["bandit-config-generator", "-o", "/nonexistent_dir/p.yaml"],
+    )
+    def test_main_unwritable_output_exits_2(self):
+        with self.assertRaises(SystemExit) as cm:
+            config_generator.main()
+        self.assertEqual(2, cm.exception.code)
+
+    @mock.patch(
+        "sys.argv",
+        ["bandit-config-generator", "-t", "B999", "-o", "/tmp/bandit-1490-t.yaml"],
+    )
+    def test_main_unknown_test_id_exits_2(self):
+        if os.path.exists("/tmp/bandit-1490-t.yaml"):
+            os.remove("/tmp/bandit-1490-t.yaml")
+        with self.assertRaises(SystemExit) as cm:
+            config_generator.main()
+        self.assertEqual(2, cm.exception.code)
+
+    @mock.patch(
+        "sys.argv",
+        ["bandit-config-generator", "-s", "B999", "-o", "/tmp/bandit-1490-s.yaml"],
+    )
+    def test_main_unknown_skip_id_exits_2(self):
+        if os.path.exists("/tmp/bandit-1490-s.yaml"):
+            os.remove("/tmp/bandit-1490-s.yaml")
+        with self.assertRaises(SystemExit) as cm:
+            config_generator.main()
+        self.assertEqual(2, cm.exception.code)
 
     @mock.patch("sys.argv", ["bandit-config-generator", "--show-defaults"])
     def test_main_show_defaults(self):
