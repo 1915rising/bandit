@@ -393,3 +393,15 @@ class ManagerTests(testtools.TestCase):
                 [issue_a, issue_b], [issue_a, issue_b, issue_c]
             ),
         )
+
+    def test_parse_nosec_comment_bare_comma(self):
+        # Regression test for #1495: ids separated by a bare comma were
+        # read as one match, so only the last id was honored.
+        self.assertEqual(
+            {"B607", "B602"},
+            manager._parse_nosec_comment("# nosec B607,B602"),
+        )
+        self.assertEqual(
+            {"B607", "B602"},
+            manager._parse_nosec_comment("# nosec B607, B602"),
+        )
