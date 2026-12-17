@@ -103,3 +103,15 @@ info = {"password": "12345"}
 
 # ... but not:
 info = {"password": password}
+
+def kwonlyFunction(user, *, password="kwonly_secret"):
+    pass
+
+def posonlyFunction(password="posonly_secret", /):
+    pass
+
+def mixedFunction(user="admin", /, password="mixed_secret"):
+    pass
+
+def mixedNoneFunction(user="admin", /, password=None):
+    pass

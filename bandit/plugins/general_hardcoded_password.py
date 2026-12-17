@@ -260,14 +260,20 @@ def hardcoded_password_default(context):
     """
     # looks for "def function(candidate='some_string')"
 
+    # args.defaults lines up with the end of posonlyargs + args combined
+    positional = context.node.args.posonlyargs + context.node.args.args
     # this pads the list of default values with "None" if nothing is given
-    defs = [None] * (
-        len(context.node.args.args) - len(context.node.args.defaults)
-    )
+    defs = [None] * (len(positional) - len(context.node.args.defaults))
     defs.extend(context.node.args.defaults)
 
+    pairs = list(zip(positional, defs))
+    # kw_defaults has one entry per kwonlyarg, None when there is no default
+    pairs.extend(
+        zip(context.node.args.kwonlyargs, context.node.args.kw_defaults)
+    )
+
     # go through all (param, value)s and look for candidates
-    for key, val in zip(context.node.args.args, defs):
+    for key, val in pairs:
         if isinstance(key, (ast.Name, ast.arg)):
             # Skip if the default value is None
             if val is None or (
