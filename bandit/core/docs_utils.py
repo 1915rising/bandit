@@ -16,7 +16,12 @@ def get_url(bid):
 
     info = extension_loader.MANAGER.plugins_by_id.get(bid)
     if info is not None:
-        return f"{base_url}plugins/{bid.lower()}_{info.plugin.__name__}.html"
+        # the docs page name does not always match the function name
+        name = {
+            "B508": "snmp_insecure_version",
+            "B509": "snmp_weak_cryptography",
+        }.get(bid, info.plugin.__name__)
+        return f"{base_url}plugins/{bid.lower()}_{name}.html"
 
     info = extension_loader.MANAGER.blacklist_by_id.get(bid)
     if info is not None:
@@ -37,10 +42,10 @@ def get_url(bid):
                 "B317",
                 "B318",
                 "B319",
-                "B320",
             ]:
                 info = info.copy()
-                info["id"] = "b313-b320"
+                info["id"] = "b313-b319"
+                info["name"] = "xml"
             ext = template.format(
                 kind="calls", id=info["id"], name=info["name"]
             )
