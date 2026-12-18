@@ -69,4 +69,4 @@ def blacklist(context, config):
             for name in context.node.names:
                 for qn in check["qualnames"]:
                     if (prefix + name.name).startswith(qn):
-                        return report_issue(check, name.name)
+                        return report_issue(check, qn)
