@@ -185,6 +185,19 @@ class ContextTests(testtools.TestCase):
         self.assertIsNone(new_context.check_call_arg_value(None))
 
     @mock.patch(
+        "bandit.core.context.Context.call_keywords",
+        new_callable=mock.PropertyMock,
+    )
+    def test_check_call_arg_value_unresolvable(self, call_keywords):
+        # #1499: a keyword whose value bandit cannot resolve is stored
+        # as None; it is present, so the result is False, not None.
+        call_keywords.return_value = dict(spam=None)
+        new_context = context.Context()
+        self.assertIs(new_context.check_call_arg_value("spam", "eggs"), False)
+        self.assertIs(new_context.check_call_arg_value("spam"), False)
+        self.assertIsNone(new_context.check_call_arg_value("eggs"))
+
+    @mock.patch(
         "bandit.core.context.Context.node", new_callable=mock.PropertyMock
     )
     def test_get_lineno_for_call_arg(self, node):

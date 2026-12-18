@@ -28,6 +28,7 @@ herp_derp(method=SSL.TLSv1_1_METHOD)
 
 
 ssl.wrap_socket()
+ssl.wrap_socket(ssl_version=select_version())
 
 def open_ssl_socket(version=ssl.PROTOCOL_SSLv2):
     pass

@@ -233,7 +233,12 @@ class Context:
         :return: Boolean True if argument found and matched, False if
         found and not matched, None if argument not found at all
         """
-        arg_value = self.get_call_arg_value(argument_name)
+        kwd_values = self.call_keywords
+        if kwd_values is None or argument_name not in kwd_values:
+            # argument name not found, return None to allow testing for this
+            # eventuality
+            return None
+        arg_value = kwd_values[argument_name]
         if arg_value is not None:
             if not isinstance(argument_values, list):
                 # if passed a single value, or a tuple, convert to a list
@@ -241,11 +246,9 @@ class Context:
             for val in argument_values:
                 if arg_value == val:
                     return True
-            return False
-        else:
-            # argument name not found, return None to allow testing for this
-            # eventuality
-            return None
+        # argument found, but its value does not match (a value bandit
+        # cannot resolve is stored as None and counts as found, #1499)
+        return False
 
     def get_lineno_for_call_arg(self, argument_name):
         """Get the line number for a specific named argument
