@@ -103,3 +103,25 @@ info = {"password": "12345"}
 
 # ... but not:
 info = {"password": password}
+
+# Possible hardcoded password: 'annotated_pass'
+# Severity: Low   Confidence: Medium
+# https://github.com/PyCQA/bandit/issues/642
+annotated_password: str = 'annotated_pass'
+
+
+class AnnotatedConfig:
+    # Possible hardcoded password: 'annotated_pass'
+    # Severity: Low   Confidence: Medium
+    config_password: str = 'annotated_pass'
+
+
+def setAnnotatedToken(obj):
+    # Possible hardcoded password: 'annotated_pass'
+    # Severity: Low   Confidence: Medium
+    obj.token: str = 'annotated_pass'
+
+
+# ... but not:
+annotated_username: str = 'annotated_pass'
+bare_password: str

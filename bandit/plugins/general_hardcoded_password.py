@@ -90,6 +90,16 @@ def hardcoded_password_string(context):
             ):
                 return _report(node.value)
 
+    elif isinstance(node._bandit_parent, ast.AnnAssign):
+        # looks for "candidate: type = 'some_string'" (#642)
+        targ = node._bandit_parent.target
+        if isinstance(targ, ast.Name) and RE_CANDIDATES.search(targ.id):
+            return _report(node.value)
+        elif isinstance(targ, ast.Attribute) and RE_CANDIDATES.search(
+            targ.attr
+        ):
+            return _report(node.value)
+
     elif (
         isinstance(node._bandit_parent, ast.Dict)
         and node in node._bandit_parent.keys
