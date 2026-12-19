@@ -294,4 +294,5 @@ class BanditNodeVisitor:
             "col_offset": 0,
         }
         self.update_scores(self.tester.run_tests(self.context, "File"))
+        self.tester.flush_nosec_warnings()
         return self.scores

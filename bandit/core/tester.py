@@ -22,6 +22,10 @@ class BanditTester:
         self.debug = debug
         self.nosec_lines = nosec_lines
         self.metrics = metrics
+        # (fname, test_id, lineno) a nosec comment actually skipped,
+        # and unused-nosec warnings waiting for the end of the file
+        self._nosec_used = set()
+        self._nosec_pending = {}
 
     def run_tests(self, raw_context, checktype):
         """Runs all tests for a certain type of check, for example
@@ -84,12 +88,14 @@ class BanditTester:
                         # log and increment the skip by test count.
                         if not nosec_tests_to_skip:
                             LOG.debug("skipped, nosec without test number")
+                            self._note_nosec_used(temp_context, result)
                             self.metrics.note_nosec()
                             continue
                         if result.test_id in nosec_tests_to_skip:
                             LOG.debug(
                                 f"skipped, nosec for test {result.test_id}"
                             )
+                            self._note_nosec_used(temp_context, result)
                             self.metrics.note_skipped_test()
                             continue
 
@@ -110,12 +116,15 @@ class BanditTester:
                         nosec_tests_to_skip
                         and test._test_id in nosec_tests_to_skip
                     ):
-                        LOG.warning(
-                            f"nosec encountered ({test._test_id}), but no "
-                            f"failed test on file "
-                            f"{temp_context['filename']}:"
-                            f"{temp_context['lineno']}"
+                        # defer the warning, see #1041: another node on
+                        # the same line may still use this nosec
+                        key = (
+                            temp_context["filename"],
+                            test._test_id,
+                            temp_context["lineno"],
                         )
+                        if key not in self._nosec_used:
+                            self._nosec_pending.setdefault(key, True)
 
             except Exception as e:
                 self.report_error(name, context, e)
@@ -123,6 +132,21 @@ class BanditTester:
                     raise
         LOG.debug("Returning scores: %s", scores)
         return scores
+
+    def _note_nosec_used(self, context, result):
+        for lineno in set(context["linerange"]) | {result.lineno}:
+            key = (context["filename"], result.test_id, lineno)
+            self._nosec_used.add(key)
+
+    def flush_nosec_warnings(self):
+        """Log deferred warnings for nosec comments no test used."""
+        for fname, test_id, lineno in self._nosec_pending:
+            if (fname, test_id, lineno) not in self._nosec_used:
+                LOG.warning(
+                    f"nosec encountered ({test_id}), but no "
+                    f"failed test on file {fname}:{lineno}"
+                )
+        self._nosec_pending.clear()
 
     def _get_nosecs_from_contexts(self, context, test_result=None):
         """Use context and optional test result to get set of tests to skip.
