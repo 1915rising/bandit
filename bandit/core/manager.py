@@ -3,6 +3,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 import collections
+import copy
 import fnmatch
 import io
 import json
@@ -249,7 +250,9 @@ class BanditManager:
                     excluded_path_globs,
                     enforce_glob=False,
                 ):
-                    if fname != "-":
+                    if fname != "-" and not fname.startswith(
+                        "." + os.sep
+                    ):
                         fname = os.path.join(".", fname)
                     files_list.add(fname)
                 else:
@@ -425,6 +428,12 @@ def _matches_glob_list(filename, glob_list):
     return False
 
 
+def _strip_leading_dot_slash(fname):
+    while fname.startswith(("./", ".\\")):
+        fname = fname[2:]
+    return fname
+
+
 def _compare_baseline_results(baseline, results):
     """Compare a baseline list of issues to list of results
 
@@ -435,7 +444,22 @@ def _compare_baseline_results(baseline, results):
     :param results: Current list of issues
     :return: List of unmatched issues
     """
-    return [a for a in results if a not in baseline]
+    # The same file can be spelled with or without a leading ./ depending
+    # on how the scan target was given, so compare those spellings as
+    # equal (#531). Work on copies so the reported names stay as scanned.
+    normalized_baseline = []
+    for item in baseline:
+        item_copy = copy.copy(item)
+        item_copy.fname = _strip_leading_dot_slash(item.fname)
+        normalized_baseline.append(item_copy)
+
+    unmatched = []
+    for item in results:
+        item_copy = copy.copy(item)
+        item_copy.fname = _strip_leading_dot_slash(item.fname)
+        if item_copy not in normalized_baseline:
+            unmatched.append(item)
+    return unmatched
 
 
 def _find_candidate_matches(unmatched_issues, results_list):

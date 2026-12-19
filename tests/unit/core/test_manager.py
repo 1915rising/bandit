@@ -293,6 +293,13 @@ class ManagerTests(testtools.TestCase):
         self.assertEqual(["test_a.py"], self.manager.excluded_files)
 
     @mock.patch("os.path.isdir")
+    def test_discover_files_dot_slash_target(self, isdir):
+        isdir.return_value = False
+        self.manager.discover_files(["./thing.py"], True)
+        self.assertEqual(["./thing.py"], self.manager.files_list)
+        self.assertEqual([], self.manager.excluded_files)
+
+    @mock.patch("os.path.isdir")
     def test_discover_files_include(self, isdir):
         isdir.return_value = False
         with mock.patch.object(manager, "_is_file_included") as m:
@@ -359,6 +366,20 @@ class ManagerTests(testtools.TestCase):
             manager._compare_baseline_results(
                 [issue_a, issue_b, issue_c], [issue_a, issue_b]
             ),
+        )
+
+        # a leading ./ on either side is the same file (#531)
+        issue_d = self._get_issue_instance()
+        issue_d.fname = "./file1.py"
+        issue_e = self._get_issue_instance()
+        issue_e.fname = "file1.py"
+        issue_f = self._get_issue_instance()
+        issue_f.fname = "././file1.py"
+        self.assertEqual(
+            [], manager._compare_baseline_results([issue_d], [issue_e])
+        )
+        self.assertEqual(
+            [], manager._compare_baseline_results([issue_e], [issue_f])
         )
 
     def test_find_candidate_matches(self):
