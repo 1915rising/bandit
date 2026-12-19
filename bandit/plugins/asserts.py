@@ -68,8 +68,16 @@ def gen_config(name):
 @test.test_id("B101")
 @test.checks("Assert")
 def assert_used(context, config):
+    # Filenames gain a leading ./ when the scan target is the current
+    # directory, so strip it from both sides before matching (#1106).
+    filename = context.filename
+    if filename.startswith("./"):
+        filename = filename[2:]
+
     for skip in config.get("skips", []):
-        if fnmatch.fnmatch(context.filename, skip):
+        if skip.startswith("./"):
+            skip = skip[2:]
+        if fnmatch.fnmatch(filename, skip):
             return None
 
     return bandit.Issue(
