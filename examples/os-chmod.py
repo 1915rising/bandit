@@ -1,5 +1,6 @@
 import os
 import stat
+from stat import S_IWOTH
 
 keyfile = 'foo'
 
@@ -17,3 +18,6 @@ os.chmod('/etc/passwd', stat.S_IRWXU)
 os.chmod(keyfile, 0o777)
 os.chmod('~/hidden_exec', stat.S_IXGRP)
 os.chmod('~/hidden_exec', stat.S_IXOTH)
+os.chmod('~/hidden_exec', stat.S_IRUSR | stat.S_IWGRP | stat.S_IRGRP)
+os.chmod('~/hidden_exec', stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
+os.chmod('~/hidden_exec', S_IWOTH)
