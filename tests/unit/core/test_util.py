@@ -340,3 +340,28 @@ class UtilTests(testtools.TestCase):
 
     def test_check_ast_node_bad_type(self):
         self.assertRaises(TypeError, b_utils.check_ast_node, "walk")
+
+    def test_get_nosec(self):
+        context = {"linerange": list(range(10, 20))}
+        self.assertIsNone(b_utils.get_nosec({}, context))
+        self.assertIsNone(b_utils.get_nosec({1: {"B101"}}, context))
+        self.assertIsNone(b_utils.get_nosec({25: {"B101"}}, context))
+        # first nosec line inside the range wins
+        nosec = b_utils.get_nosec({15: {"B101"}, 12: {"B102"}}, context)
+        self.assertEqual({"B102"}, nosec)
+
+    def test_get_nosec_long_linerange(self):
+        # #484: one long statement must not cost one dict lookup per line
+        class CountingDict(dict):
+            def __init__(self, *args):
+                super().__init__(*args)
+                self.get_calls = 0
+
+            def get(self, *args):
+                self.get_calls += 1
+                return super().get(*args)
+
+        nosec_lines = CountingDict({9999: {"B101"}})
+        context = {"linerange": list(range(1, 10000))}
+        self.assertEqual({"B101"}, b_utils.get_nosec(nosec_lines, context))
+        self.assertLess(nosec_lines.get_calls, 10)

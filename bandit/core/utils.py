@@ -391,8 +391,18 @@ def check_ast_node(name):
 
 
 def get_nosec(nosec_lines, context):
-    for lineno in context["linerange"]:
-        nosec = nosec_lines.get(lineno, None)
-        if nosec is not None:
-            return nosec
+    # linerange is a contiguous ascending range, so the first match is the
+    # smallest nosec line inside it. Scanning the nosec lines instead of
+    # the range keeps this O(nosec lines): scanning the range made a file
+    # with one long statement cost O(lines) per node in it (#484).
+    linerange = context["linerange"]
+    if not linerange or not nosec_lines:
+        return None
+    first, last = linerange[0], linerange[-1]
+    for lineno in sorted(nosec_lines):
+        if lineno < first:
+            continue
+        if lineno > last:
+            break
+        return nosec_lines[lineno]
     return None
