@@ -159,6 +159,16 @@ class BanditManager:
                          {test_id}[bandit]: {severity}: {msg})
         :return: -
         """
+        # Reports can contain any unicode found in the scanned code, but
+        # the output stream may use a legacy encoding (for example cp1252
+        # on Windows) that cannot encode it, see #1040. Switch the stream
+        # to utf-8 where it supports it, like the -o file path already is.
+        if isinstance(output_file, io.TextIOBase):
+            try:
+                output_file.reconfigure(encoding="utf-8")
+            except (AttributeError, ValueError, io.UnsupportedOperation):
+                pass
+
         try:
             formatters_mgr = extension_loader.MANAGER.formatters_mgr
             if output_format not in formatters_mgr:

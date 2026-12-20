@@ -206,6 +206,23 @@ class ManagerTests(testtools.TestCase):
             )
         self.assertTrue(os.path.isfile(output_filename))
 
+    def test_output_results_unicode_legacy_encoding(self):
+        # A report with unicode must not fail on a stream whose encoding
+        # cannot represent it, see #1040
+        temp_directory = self.useFixture(fixtures.TempDir()).path
+        output_filename = os.path.join(temp_directory, "_temp_output.txt")
+        new_issue = self._get_issue_instance()
+        new_issue.text = "Test issue \U0001f44f"
+        self.manager.results.append(new_issue)
+        with open(
+            output_filename, "w", encoding="cp1252"
+        ) as tmp_file:
+            self.manager.output_results(
+                5, constants.LOW, constants.LOW, tmp_file, "txt"
+            )
+        with open(output_filename, encoding="utf-8") as output:
+            self.assertIn("\U0001f44f", output.read())
+
     def test_output_results_valid_format(self):
         # Test that output_results succeeds given a valid format
         temp_directory = self.useFixture(fixtures.TempDir()).path
