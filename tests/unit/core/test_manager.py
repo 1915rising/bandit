@@ -2,7 +2,9 @@
 # Copyright 2015 Hewlett-Packard Development Company, L.P.
 #
 # SPDX-License-Identifier: Apache-2.0
+import logging
 import os
+import sys
 from unittest import mock
 
 import fixtures
@@ -326,6 +328,23 @@ class ManagerTests(testtools.TestCase):
         # manager.skipped, we convert skipped to str to find just the file name
         # since IOError is not constant
         self.assertIn(no_such_file, str(self.manager.skipped))
+
+    def test_run_tests_progress_goes_to_stderr(self):
+        # #1000: the progress bar must not write to stdout, where it
+        # corrupts machine-readable output such as -f json
+        temp_directory = self.useFixture(fixtures.TempDir()).path
+        no_such_file = os.path.join(temp_directory, "no_such_file.py")
+        self.manager.files_list = [no_such_file] * (
+            manager.PROGRESS_THRESHOLD + 1
+        )
+        with mock.patch.object(
+            manager.LOG, "getEffectiveLevel", return_value=logging.INFO
+        ), mock.patch.object(manager.progress, "track") as mock_track:
+            mock_track.side_effect = lambda files, console=None: files
+            self.manager.run_tests()
+        self.assertEqual(
+            sys.stderr, mock_track.call_args.kwargs["console"].file
+        )
 
     def test_compare_baseline(self):
         issue_a = self._get_issue_instance()
