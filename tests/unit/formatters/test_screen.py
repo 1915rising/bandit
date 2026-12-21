@@ -145,7 +145,11 @@ class ScreenFormatterTests(testtools.TestCase):
 
         # Validate that we're outputting all of the expected fields and the
         # correct values
-        with mock.patch("bandit.formatters.screen.do_print") as m:
+        with mock.patch(
+            "bandit.formatters.screen.do_print"
+        ) as m, mock.patch(
+            "bandit.formatters.screen._use_color", return_value=True
+        ):
             with open(self.tmp_fname, "w") as tmp_file:
                 screen.report(
                     self.manager, tmp_file, bandit.LOW, bandit.LOW, lines=5
@@ -190,6 +194,31 @@ class ScreenFormatterTests(testtools.TestCase):
                 + "\n\tabc.py (File is bad)"
             )
             self.assertIn(expected, data)
+
+    @mock.patch("bandit.core.manager.BanditManager.get_issue_list")
+    def test_report_no_color_when_not_tty(self, get_issue_list):
+        # #664: screen output piped or redirected must carry no ANSI codes
+        conf = config.BanditConfig()
+        self.manager = manager.BanditManager(conf, "file")
+        (tmp_fd, self.tmp_fname) = tempfile.mkstemp()
+        self.manager.out_file = self.tmp_fname
+        get_issue_list.return_value = [_get_issue_instance()]
+        self.manager.metrics.data["_totals"] = {"loc": 10, "nosec": 0}
+        for category in ["SEVERITY", "CONFIDENCE"]:
+            for level in ["UNDEFINED", "LOW", "MEDIUM", "HIGH"]:
+                self.manager.metrics.data["_totals"][f"{category}.{level}"] = 0
+        with mock.patch(
+            "bandit.formatters.screen.do_print"
+        ) as m, mock.patch(
+            "bandit.formatters.screen._use_color", return_value=False
+        ):
+            with open(self.tmp_fname, "w") as tmp_file:
+                screen.report(
+                    self.manager, tmp_file, bandit.LOW, bandit.LOW, lines=5
+                )
+        data = "\n".join([str(a) for a in m.call_args[0][0]])
+        self.assertNotIn("\x1b[", data)
+        self.assertIn("Test issue", data)
 
     @mock.patch("bandit.core.manager.BanditManager.get_issue_list")
     def test_report_baseline(self, get_issue_list):

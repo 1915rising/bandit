@@ -34,6 +34,8 @@ This formatter outputs the issues as color coded text to screen.
 """
 import datetime
 import logging
+import os
+import re
 import sys
 
 from bandit.core import constants
@@ -182,6 +184,19 @@ def get_results(manager, sev_level, conf_level, lines):
     return "\n".join([bit for bit in bits])
 
 
+def _use_color():
+    # #664: no ANSI codes when stdout is not a tty, NO_COLOR is set,
+    # or TERM is dumb (same check as the default format selection)
+    try:
+        return (
+            sys.stdout.isatty()
+            and os.getenv("NO_COLOR") is None
+            and os.getenv("TERM") != "dumb"
+        )
+    except Exception:
+        return False
+
+
 def do_print(bits):
     # needed so we can mock this stuff
     print("\n".join([bit for bit in bits]))
@@ -231,6 +246,8 @@ def report(manager, fileobj, sev_level, conf_level, lines=-1):
         skipped = manager.get_skipped()
         bits.append(header("Files skipped (%i):", len(skipped)))
         bits.extend(["\t%s (%s)" % skip for skip in skipped])
+        if not _use_color():
+            bits = [re.sub(r"\x1b\[[0-9;]*m", "", bit) for bit in bits]
         do_print(bits)
 
     if fileobj.name != sys.stdout.name:
